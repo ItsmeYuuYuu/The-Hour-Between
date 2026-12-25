@@ -22,6 +22,7 @@ type Props = {
   onResume: () => void
   onReset: () => void
   onToggleMute: () => void
+  onToggleQuality: () => void
   onContinue: () => void
 }
 
@@ -49,7 +50,7 @@ function Journal({ state }: { state: GameState }) {
   </div>
 }
 
-export function GameHud({ state, prompt, locked, started, resumed, message, zone, reading, journalOpen, showEnd, onResume, onReset, onToggleMute, onContinue }: Props) {
+export function GameHud({ state, prompt, locked, started, resumed, message, zone, reading, journalOpen, showEnd, onResume, onReset, onToggleMute, onToggleQuality, onContinue }: Props) {
   const layer = timeLayers[state.year]
   const objective = getObjective(state)
   const playing = locked && !reading && !journalOpen && !showEnd
@@ -71,7 +72,7 @@ export function GameHud({ state, prompt, locked, started, resumed, message, zone
     </div>}
     {journalOpen && !reading && !showEnd && <Journal state={state} />}
     {!started && !locked && <div className="start-card"><div className="start-eyebrow">MỘT CĂN NHÀ · HAI THỜI ĐIỂM</div><h1>Giờ trùng<br /><em>giữa im lặng.</em></h1><p>Bạn về dọn căn nhà cũ trước khi bán. Chiếc đồng hồ trên tường đã dừng từ rất lâu, và nó vẫn đang chờ.</p><div className="start-hint"><span className="mouse-icon">⌖</span> Nhấp vào khung cảnh để {resumed ? 'chơi tiếp' : 'bắt đầu'}</div>{resumed && <div className="start-note">ĐÃ KHÔI PHỤC TIẾN TRÌNH LẦN TRƯỚC</div>}</div>}
-    {started && !locked && !showEnd && <div className="pause-card"><div className="start-eyebrow">TẠM DỪNG</div><h2>Căn nhà vẫn im lặng.</h2><button onClick={onResume}>Tiếp tục <span>↗</span></button><div className="pause-actions"><button onClick={onToggleMute}>Âm thanh: {state.muted ? 'tắt' : 'bật'}</button><button onClick={onReset}>Chơi lại từ đầu</button></div><small>ESC · THẢ CHUỘT &nbsp;·&nbsp; TIẾN TRÌNH TỰ LƯU</small></div>}
+    {started && !locked && !showEnd && <div className="pause-card"><div className="start-eyebrow">TẠM DỪNG</div><h2>Căn nhà vẫn im lặng.</h2><button onClick={onResume}>Tiếp tục <span>↗</span></button><div className="pause-actions"><button onClick={onToggleMute}>Âm thanh: {state.muted ? 'tắt' : 'bật'}</button><button onClick={onToggleQuality}>Đồ họa: {state.quality === 'high' ? 'cao' : 'thấp'}</button></div><div className="pause-actions"><button onClick={onReset}>Chơi lại từ đầu</button></div><small>ESC · THẢ CHUỘT &nbsp;·&nbsp; TIẾN TRÌNH TỰ LƯU</small></div>}
     {showEnd && <div className="pause-card end-card"><div className="start-eyebrow">HẾT CHƯƠNG MỞ ĐẦU</div><h2>Có ai vừa gọi tên bạn.</h2><p>Chiếc đồng hồ đã chạy lại. Tiếng gọi vọng xuống từ căn phòng trên lầu, căn phòng mà cuộn băng dặn đừng ngủ lại.</p><div className="end-stat"><b>{state.clues.length}/{clueOrder.length}</b> manh mối đã ghi &nbsp;·&nbsp; <b>{state.shifts}</b> lần đổi năm</div><button onClick={onContinue}>Tiếp tục khám phá <span>↗</span></button><div className="pause-actions"><button onClick={onReset}>Chơi lại từ đầu</button></div><small>CÁC CHƯƠNG SAU CHƯA CÓ TRONG BẢN NÀY</small></div>}
     <div className="hud-footer">
       <div className="controls-hint"><span className="keys-mini"><b>W</b><span><b>A</b><b>S</b><b>D</b></span></span><span>DI CHUYỂN</span><span className="hint-divider" /><span className="keycap tiny">SHIFT</span><span>ĐI NHANH</span><span className="hint-divider" /><span className="keycap tiny">E</span><span>TƯƠNG TÁC</span><span className="hint-divider" /><span className="keycap tiny">TAB</span><span>NHẬT KÝ</span>{state.hasFlashlight && <><span className="hint-divider" /><span className="keycap tiny">F</span><span>ĐÈN PIN</span></>}<span className="hint-divider" /><span className="keycap tiny">M</span><span>{state.muted ? 'BẬT TIẾNG' : 'TẮT TIẾNG'}</span></div>

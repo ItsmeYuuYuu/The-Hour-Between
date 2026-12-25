@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TimeLayer } from '../data/timeLayers'
@@ -6,6 +6,7 @@ import { timeLayers } from '../data/timeLayers'
 import { interactName } from '../data/interactions'
 import type { GameState } from '../state/gameState'
 import { Apparition, HitBox } from './parts'
+import { makeCementTile, Surf } from './materials'
 import { Kitchen } from './Kitchen'
 
 // Đồng hồ dừng ở 12:28. Ở năm 1994 nó còn chạy; trong sự kiện kết chương nó tự chạy lại từ đúng giờ đã dừng.
@@ -64,7 +65,7 @@ function FamilyFrame({ year, keyTaken }: { year: TimeLayer; keyTaken: boolean })
 function TeaTable({ year }: { year: TimeLayer }) {
   const wood = year === 1994 ? '#654a34' : '#554c43'
   return <group position={[0, 0, 0.05]}>
-    <mesh position={[0, 0.69, 0]} castShadow receiveShadow><boxGeometry args={[1.9, 0.12, 1.15]} /><meshStandardMaterial color={wood} roughness={0.62} /></mesh>
+    <mesh position={[0, 0.69, 0]} castShadow receiveShadow><boxGeometry args={[1.9, 0.12, 1.15]} /><Surf kind={year === 1994 ? 'wood' : 'woodOld'} color={wood} repeat={[1, 1]} rough={year === 1994 ? 0.42 : 0.62} bump={0.25} /></mesh>
     {[[-0.79, -0.43], [0.79, -0.43], [-0.79, 0.43], [0.79, 0.43]].map(([x, z]) => <mesh key={`${x}-${z}`} position={[x, 0.34, z]} castShadow><boxGeometry args={[0.09, 0.64, 0.09]} /><meshStandardMaterial color={wood} roughness={0.7} /></mesh>)}
     <mesh position={[0, 0.762, 0]}><cylinderGeometry args={[0.21, 0.2, 0.035, 24]} /><meshStandardMaterial color={year === 1994 ? '#b0a38a' : '#8d8b82'} roughness={0.42} /></mesh>
     <mesh position={[0.43, 0.79, 0.16]}><cylinderGeometry args={[0.055, 0.065, 0.07, 20]} /><meshStandardMaterial color="#b7a98e" roughness={0.4} /></mesh>
@@ -72,36 +73,18 @@ function TeaTable({ year }: { year: TimeLayer }) {
   </group>
 }
 
-const TILE_COLS = 12
-const TILE_ROWS = 16
-
-/** Sàn gạch bông phòng khách: 4 InstancedMesh thay cho 384 mesh rời. */
-function TileFloor({ color }: { color: string }) {
-  const tilesA = useRef<THREE.InstancedMesh>(null)
-  const tilesB = useRef<THREE.InstancedMesh>(null)
-  const dotsA = useRef<THREE.InstancedMesh>(null)
-  const dotsB = useRef<THREE.InstancedMesh>(null)
-  const half = (TILE_COLS * TILE_ROWS) / 2
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4()
-    let a = 0, b = 0
-    for (let x = 0; x < TILE_COLS; x++) for (let z = 0; z < TILE_ROWS; z++) {
-      const muted = (x + z) % 2 === 0
-      const px = (x - 5.5) * 0.5, pz = (z - 7.5) * 0.5
-      const tiles = muted ? tilesA.current : tilesB.current
-      const dots = muted ? dotsA.current : dotsB.current
-      const index = muted ? a++ : b++
-      tiles?.setMatrixAt(index, m.makeTranslation(px, 0, pz))
-      dots?.setMatrixAt(index, m.makeTranslation(px, 0.02, pz))
-    }
-    for (const mesh of [tilesA.current, tilesB.current, dotsA.current, dotsB.current]) if (mesh) { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere() }
-  }, [])
-  return <group position={[0, 0.018, 0]}>
-    <instancedMesh ref={tilesA} args={[undefined, undefined, half]} receiveShadow><boxGeometry args={[0.48, 0.035, 0.48]} /><meshStandardMaterial color={color} roughness={0.82} /></instancedMesh>
-    <instancedMesh ref={tilesB} args={[undefined, undefined, half]} receiveShadow><boxGeometry args={[0.48, 0.035, 0.48]} /><meshStandardMaterial color="#aaa69a" roughness={0.82} /></instancedMesh>
-    <instancedMesh ref={dotsA} args={[undefined, undefined, half]}><boxGeometry args={[0.105, 0.004, 0.105]} /><meshStandardMaterial color="#6e7066" roughness={0.95} /></instancedMesh>
-    <instancedMesh ref={dotsB} args={[undefined, undefined, half]}><boxGeometry args={[0.105, 0.004, 0.105]} /><meshStandardMaterial color="#857d70" roughness={0.95} /></instancedMesh>
-  </group>
+/** Sàn gạch bông phòng khách: một tấm duy nhất với hoa văn vẽ bằng canvas, có bump và độ bóng men gạch. */
+function TileFloor({ year }: { year: TimeLayer }) {
+  const textures = useMemo(() => ({
+    1994: makeCementTile('#a89a7c', '#cabf9f', '#93684a', '#3f4a45', '#5f5746', false, 10, 13),
+    2026: makeCementTile('#85847d', '#a7a499', '#6a6660', '#3e4442', '#4a4a46', true, 10, 13),
+  }), [])
+  useEffect(() => () => { for (const t of Object.values(textures)) { t.map.dispose(); t.bump.dispose() } }, [textures])
+  const tex = textures[year]
+  return <mesh position={[0, 0.02, 0]} receiveShadow>
+    <boxGeometry args={[6.2, 0.04, 8.0]} />
+    <meshStandardMaterial map={tex.map} bumpMap={tex.bump} bumpScale={0.6} roughness={year === 1994 ? 0.42 : 0.58} metalness={0.02} />
+  </mesh>
 }
 
 function ShutterWindow({ year }: { year: TimeLayer }) {
@@ -121,12 +104,12 @@ function RoomProps({ state, clockRunning }: { state: GameState; clockRunning: bo
     <FamilyFrame year={year} keyTaken={state.hasKey} />
     <Clock running={clockRunning} past={year === 1994} />
     <group position={[-2.52, 0, 0.02]}>
-      <mesh position={[0, 0.46, 0]} castShadow><boxGeometry args={[0.76, 0.11, 0.78]} /><meshStandardMaterial color={year === 1994 ? '#60452f' : '#51473e'} /></mesh>
+      <mesh position={[0, 0.46, 0]} castShadow receiveShadow><boxGeometry args={[0.76, 0.11, 0.78]} /><Surf kind={year === 1994 ? 'wood' : 'woodOld'} color={year === 1994 ? '#7a573a' : '#60554a'} rough={0.6} bump={0.3} /></mesh>
       {[[-0.29, -0.29], [0.29, -0.29], [-0.29, 0.29], [0.29, 0.29]].map(([x,z]) => <mesh key={`${x}-${z}`} position={[x, 0.23, z]}><boxGeometry args={[0.07, 0.46, 0.07]} /><meshStandardMaterial color="#544334" /></mesh>)}
       <mesh position={[0, 0.72, -0.32]}><boxGeometry args={[0.7, 0.48, 0.07]} /><meshStandardMaterial color="#51463a" /></mesh>
     </group>
     <group position={[2.56, 0, -2.45]}>
-      <mesh position={[0, 0.45, 0]} castShadow><boxGeometry args={[0.82, 0.9, 0.68]} /><meshStandardMaterial color="#494238" roughness={0.85} /></mesh>
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow><boxGeometry args={[0.82, 0.9, 0.68]} /><Surf kind={year === 1994 ? 'wood' : 'woodOld'} color={year === 1994 ? '#6a5540' : '#5a5246'} rough={0.7} bump={0.3} /></mesh>
       <mesh position={[0, 0.73, 0.355]}><boxGeometry args={[0.68, 0.24, 0.012]} /><meshStandardMaterial color="#55534b" /></mesh>
       {year === 1994 ? <group name={interactName('tv')} position={[0, 1.22, 0.05]}>
         <mesh castShadow><boxGeometry args={[0.63, 0.48, 0.38]} /><meshStandardMaterial color="#3c3732" roughness={0.7} /></mesh>
@@ -152,7 +135,7 @@ function RoomProps({ state, clockRunning }: { state: GameState; clockRunning: bo
     <mesh position={[0, 3.18, 0]}><cylinderGeometry args={[0.03, 0.03, 0.35, 12]} /><meshStandardMaterial color="#403d37" /></mesh>
     <group position={[0, 2.97, 0]}>
       <mesh><sphereGeometry args={[0.18, 20, 12]} /><meshStandardMaterial color="#d2b982" emissive="#6a4f27" emissiveIntensity={0.8} roughness={0.35} /></mesh>
-      <pointLight color={year === 1994 ? '#e2b76e' : '#c6d0d3'} intensity={year === 1994 ? 32 : 19} distance={7} decay={2} />
+      <pointLight color={year === 1994 ? '#e2b76e' : '#c6d0d3'} intensity={year === 1994 ? 32 : 19} distance={7} decay={2} castShadow={state.quality === 'high'} shadow-mapSize={[512, 512]} shadow-bias={-0.003} shadow-normalBias={0.04} />
     </group>
   </>
 }
@@ -191,12 +174,13 @@ function Hallway({ state }: { state: GameState }) {
     light.current.intensity = level
     if (bulb.current) bulb.current.emissiveIntensity = Math.min(1, level / 14)
   })
-  const hallWall = year === 1994 ? '#756c59' : '#494b4a'
+  const hallWall = year === 1994 ? '#8a7f69' : '#5a5c5a'
+  const plaster = year === 1994 ? 'plaster' as const : 'plasterOld' as const
   return <group>
-    <mesh position={[-1.04, 1.63, 6.28]} receiveShadow castShadow><boxGeometry args={[0.12, 3.26, 4.55]} /><meshStandardMaterial color={hallWall} roughness={0.98} /></mesh>
-    <mesh position={[1.04, 1.63, 6.28]} receiveShadow castShadow><boxGeometry args={[0.12, 3.26, 4.55]} /><meshStandardMaterial color={hallWall} roughness={0.98} /></mesh>
+    <mesh position={[-1.04, 1.63, 6.28]} receiveShadow castShadow><boxGeometry args={[0.12, 3.26, 4.55]} /><Surf kind={plaster} color={hallWall} repeat={[2.4, 1.7]} rough={0.95} /></mesh>
+    <mesh position={[1.04, 1.63, 6.28]} receiveShadow castShadow><boxGeometry args={[0.12, 3.26, 4.55]} /><Surf kind={plaster} color={hallWall} repeat={[2.4, 1.7]} rough={0.95} /></mesh>
     <mesh position={[0, 3.22, 6.28]} castShadow><boxGeometry args={[2.2, 0.12, 4.55]} /><meshStandardMaterial color={year === 1994 ? '#827963' : '#55544f'} roughness={0.96} /></mesh>
-    <mesh position={[0, 0.02, 6.28]} receiveShadow><boxGeometry args={[2.08, 0.04, 4.55]} /><meshStandardMaterial color={year === 1994 ? '#897f68' : '#68675f'} roughness={0.9} /></mesh>
+    <mesh position={[0, 0.02, 6.28]} receiveShadow><boxGeometry args={[2.08, 0.04, 4.55]} /><Surf kind={plaster} color={year === 1994 ? '#9b907a' : '#77766e'} repeat={[1.2, 2.6]} rough={0.7} bump={0.3} /></mesh>
     <HallFusebox year={year} solved={hallLit} selection={state.panelChoice} />
     <mesh position={[0, 3.08, 6.2]}><cylinderGeometry args={[0.02, 0.02, 0.2, 8]} /><meshStandardMaterial color="#403d37" /></mesh>
     <mesh position={[0, 2.93, 6.2]}><sphereGeometry args={[0.075, 14, 10]} /><meshStandardMaterial ref={bulb} color="#cdbb92" emissive={year === 1994 ? '#d7b36f' : '#b9c6cc'} emissiveIntensity={0} roughness={0.4} /></mesh>
@@ -209,7 +193,10 @@ export function HouseRoom({ state }: { state: GameState }) {
   const year = state.year
   const palette = timeLayers[year]
   const clockRunning = year === 1994 || state.finale === 'calling' || state.finale === 'done'
-  const sideWall = year === 1994 ? '#796d59' : '#5d5e5a'
+  const sideWall = year === 1994 ? '#8f826a' : '#6e6f6a'
+  const wallColor = year === 1994 ? '#ad9d7b' : '#8a8b87'
+  const plaster = year === 1994 ? 'plaster' as const : 'plasterOld' as const
+  const skirting = year === 1994 ? '#5a4634' : '#3f3b36'
   const sun = useMemo(() => new THREE.Vector3(-3.8, 4.8, 3.4).normalize().multiplyScalar(30), [])
   return <group>
     <ambientLight color={palette.ambient} intensity={year === 1994 ? 0.48 : 0.34} />
@@ -218,18 +205,20 @@ export function HouseRoom({ state }: { state: GameState }) {
       shadow-camera-left={-15} shadow-camera-right={15} shadow-camera-top={15} shadow-camera-bottom={-15} shadow-camera-near={1} shadow-camera-far={70} />
     <pointLight position={[2.8, 2.4, -2.4]} color={palette.fillLight} intensity={year === 1994 ? 10 : 4} distance={6} />
     <pointLight position={[-2.75, 2.15, 1.55]} color={year === 1994 ? '#e6b96f' : '#a8bdcb'} intensity={year === 1994 ? 13 : 9} distance={5.2} />
-    <TileFloor color={palette.tile} />
-    <mesh position={[0, 3.34, 0]} receiveShadow><boxGeometry args={[6.4, 0.18, 8.25]} /><meshStandardMaterial color={year === 1994 ? '#a69a7f' : '#64625c'} roughness={0.96} /></mesh>
-    <mesh position={[-3.18, 1.67, 0]} receiveShadow><boxGeometry args={[0.18, 3.34, 8.25]} /><meshStandardMaterial color={palette.wall} roughness={0.96} /></mesh>
-    <mesh position={[3.18, 1.67, 0]} receiveShadow><boxGeometry args={[0.18, 3.34, 8.25]} /><meshStandardMaterial color={palette.wall} roughness={0.96} /></mesh>
-    <mesh position={[0, 1.67, -4.08]} receiveShadow><boxGeometry args={[6.4, 3.34, 0.18]} /><meshStandardMaterial color={year === 1994 ? '#897e69' : '#686760'} roughness={0.95} /></mesh>
-    <mesh position={[-2, 1.67, 4.08]} receiveShadow><boxGeometry args={[2.4, 3.34, 0.18]} /><meshStandardMaterial color={sideWall} roughness={0.96} /></mesh>
-    <mesh position={[2, 1.67, 4.08]} receiveShadow><boxGeometry args={[2.4, 3.34, 0.18]} /><meshStandardMaterial color={sideWall} roughness={0.96} /></mesh>
+    <TileFloor year={year} />
+    <mesh position={[0, 3.34, 0]} receiveShadow><boxGeometry args={[6.4, 0.18, 8.25]} /><Surf kind={plaster} color={year === 1994 ? '#b4a88c' : '#74726b'} repeat={[3, 4]} rough={0.96} /></mesh>
+    <mesh position={[-3.18, 1.67, 0]} receiveShadow><boxGeometry args={[0.18, 3.34, 8.25]} /><Surf kind={plaster} color={wallColor} repeat={[4, 1.7]} rough={0.95} /></mesh>
+    <mesh position={[3.18, 1.67, 0]} receiveShadow><boxGeometry args={[0.18, 3.34, 8.25]} /><Surf kind={plaster} color={wallColor} repeat={[4, 1.7]} rough={0.95} /></mesh>
+    <mesh position={[0, 1.67, -4.08]} receiveShadow><boxGeometry args={[6.4, 3.34, 0.18]} /><Surf kind={plaster} color={year === 1994 ? '#a2957c' : '#7b7a72'} repeat={[3.2, 1.7]} rough={0.95} /></mesh>
+    <mesh position={[-2, 1.67, 4.08]} receiveShadow><boxGeometry args={[2.4, 3.34, 0.18]} /><Surf kind={plaster} color={sideWall} repeat={[1.2, 1.7]} rough={0.95} /></mesh>
+    <mesh position={[2, 1.67, 4.08]} receiveShadow><boxGeometry args={[2.4, 3.34, 0.18]} /><Surf kind={plaster} color={sideWall} repeat={[1.2, 1.7]} rough={0.95} /></mesh>
     <mesh position={[0, 3.0, 4.08]} receiveShadow><boxGeometry args={[1.6, 0.68, 0.18]} /><meshStandardMaterial color={sideWall} roughness={0.96} /></mesh>
     <mesh position={[-0.77, 1.26, 4.02]} castShadow><boxGeometry args={[0.09, 2.52, 0.28]} /><meshStandardMaterial color="#3b3127" roughness={0.82} /></mesh>
     <mesh position={[0.77, 1.26, 4.02]} castShadow><boxGeometry args={[0.09, 2.52, 0.28]} /><meshStandardMaterial color="#3b3127" roughness={0.82} /></mesh>
     <mesh position={[0, 0.035, 4.08]}><boxGeometry args={[1.48, 0.06, 0.25]} /><meshStandardMaterial color="#4c4032" roughness={0.8} /></mesh>
     <mesh position={[-3.07, 0.42, -0.7]}><boxGeometry args={[0.018, 0.8, 3.3]} /><meshStandardMaterial color="#55564e" roughness={1} transparent opacity={0.22} /></mesh>
+    {[[-3.07, 0, 0.04, 8.0], [3.07, 0, 0.04, 8.0]].map(([x, z, w, d]) => <mesh key={x} position={[x, 0.1, z]}><boxGeometry args={[w, 0.13, d]} /><meshStandardMaterial color={skirting} roughness={0.6} /></mesh>)}
+    <mesh position={[0, 0.1, -3.97]}><boxGeometry args={[6.1, 0.13, 0.04]} /><meshStandardMaterial color={skirting} roughness={0.6} /></mesh>
     <ShutterWindow year={year} />
     <RoomProps state={state} clockRunning={clockRunning} />
     <Hallway state={state} />

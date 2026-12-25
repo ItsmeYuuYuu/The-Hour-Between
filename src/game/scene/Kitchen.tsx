@@ -5,6 +5,7 @@ import { interactName } from '../data/interactions'
 import type { GameState } from '../state/gameState'
 import { HALL_END_Z } from '../systems/collision'
 import { HitBox, makeTileTexture } from './parts'
+import { Surf, type SurfaceKind } from './materials'
 
 // Khu bếp / khu sau (PLAN.md mục 6.2). Mesh procedural, cùng ngôn ngữ hình khối với phòng khách.
 const DOOR_OPEN_ANGLE = -2.95
@@ -13,8 +14,8 @@ const ROOM_CENTER_Z = 10.79
 
 type V3 = [number, number, number]
 
-function Box({ p, s, c, rough = 0.9, cast = false, receive = false, rot }: { p: V3; s: V3; c: string; rough?: number; cast?: boolean; receive?: boolean; rot?: V3 }) {
-  return <mesh position={p} rotation={rot} castShadow={cast} receiveShadow={receive}><boxGeometry args={s} /><meshStandardMaterial color={c} roughness={rough} /></mesh>
+function Box({ p, s, c, rough = 0.9, cast = false, receive = false, rot, surf, rep }: { p: V3; s: V3; c: string; rough?: number; cast?: boolean; receive?: boolean; rot?: V3; surf?: SurfaceKind; rep?: [number, number] }) {
+  return <mesh position={p} rotation={rot} castShadow={cast} receiveShadow={receive}><boxGeometry args={s} />{surf ? <Surf kind={surf} color={c} repeat={rep} rough={rough} bump={surf.startsWith('wood') ? 0.28 : 0.5} /> : <meshStandardMaterial color={c} roughness={rough} />}</mesh>
 }
 
 function KitchenDoor({ open, locked, past }: { open: boolean; locked: boolean; past: boolean }) {
@@ -33,7 +34,7 @@ function KitchenDoor({ open, locked, past }: { open: boolean; locked: boolean; p
   const wood = past ? '#6b4f36' : '#4a4138'
   return <group ref={hinge} position={[-0.55, 0, Z0]}>
     <group name={interactName('door')} position={[0.55, 1.125, 0]}>
-      <Box p={[0, 0, 0]} s={[1.1, 2.25, 0.05]} c={wood} rough={0.8} cast />
+      <Box p={[0, 0, 0]} s={[1.1, 2.25, 0.05]} c={wood} rough={0.7} cast surf={past ? 'wood' : 'woodOld'} rep={[0.5, 1]} rot={[0, 0, 0]} />
       <Box p={[0, 0.5, -0.03]} s={[0.78, 0.8, 0.012]} c={past ? '#5d442f' : '#40392f'} />
       <Box p={[0, -0.55, -0.03]} s={[0.78, 0.8, 0.012]} c={past ? '#5d442f' : '#40392f'} />
       <Box p={[0.42, -0.05, -0.045]} s={[0.05, 0.16, 0.04]} c="#8a7a55" rough={0.5} />
@@ -48,7 +49,7 @@ function KitchenDoor({ open, locked, past }: { open: boolean; locked: boolean; p
 function DiningTable({ past }: { past: boolean }) {
   const wood = past ? '#6a4d35' : '#4f463d'
   return <group position={[-0.9, 0, 10.9]}>
-    <Box p={[0, 0.74, 0]} s={[1.5, 0.06, 0.9]} c={wood} rough={0.65} cast receive />
+    <Box p={[0, 0.74, 0]} s={[1.5, 0.06, 0.9]} c={wood} rough={past ? 0.45 : 0.7} cast receive surf={past ? 'wood' : 'woodOld'} />
     {[[-0.68, -0.38], [0.68, -0.38], [-0.68, 0.38], [0.68, 0.38]].map(([x, z]) => <Box key={`${x}${z}`} p={[x, 0.36, z]} s={[0.07, 0.72, 0.07]} c={wood} />)}
     {[[-0.42, -0.66], [0.42, -0.66], [-0.42, 0.66], [0.42, 0.66]].map(([x, z]) => <Box key={`s${x}${z}`} p={[x, 0.21, z]} s={[0.3, 0.42, 0.3]} c={past ? '#7a5c3e' : '#514940'} cast />)}
     <group name={interactName('meal')}>
@@ -74,7 +75,7 @@ function DiningTable({ past }: { past: boolean }) {
 function Cupboard({ past }: { past: boolean }) {
   const wood = past ? '#70553a' : '#4c443a'
   return <group position={[-2.2, 0, 9.5]}>
-    <Box p={[0, 0.85, 0]} s={[0.6, 1.5, 1.0]} c={wood} rough={0.8} cast />
+    <Box p={[0, 0.85, 0]} s={[0.6, 1.5, 1.0]} c={wood} rough={0.75} cast surf={past ? 'wood' : 'woodOld'} />
     {[[-0.25, -0.44], [0.25, -0.44], [-0.25, 0.44], [0.25, 0.44]].map(([x, z]) => <Box key={`${x}${z}`} p={[x, 0.05, z]} s={[0.06, 0.1, 0.06]} c={wood} />)}
     <Box p={[0.303, 1.15, 0]} s={[0.01, 0.7, 0.84]} c={past ? '#8f8a6d' : '#5b5a51'} rough={1} />
     <Box p={[0.303, 0.45, 0]} s={[0.01, 0.5, 0.84]} c={past ? '#614930' : '#423b32'} />
@@ -90,7 +91,7 @@ function Cupboard({ past }: { past: boolean }) {
 function Workbench({ past }: { past: boolean }) {
   const wood = past ? '#644831' : '#463e35'
   return <group position={[2.12, 0, 11.1]}>
-    <Box p={[0, 0.78, 0]} s={[0.7, 0.06, 1.8]} c={wood} rough={0.7} cast receive />
+    <Box p={[0, 0.78, 0]} s={[0.7, 0.06, 1.8]} c={wood} rough={0.6} cast receive surf={past ? 'wood' : 'woodOld'} />
     {[[-0.3, -0.84], [0.3, -0.84], [-0.3, 0.84], [0.3, 0.84]].map(([x, z]) => <Box key={`${x}${z}`} p={[x, 0.375, z]} s={[0.07, 0.75, 0.07]} c={wood} />)}
     <Box p={[0.33, 1.45, 0]} s={[0.03, 0.9, 1.6]} c={past ? '#59432e' : '#3d362e'} />
     {[-0.55, -0.1, 0.4].map((z, i) => <group key={z} position={[0.3, 1.5 + (i % 2) * 0.12, z]} rotation={[0, 0, Math.PI / 2]}>
@@ -150,7 +151,8 @@ function Counter({ state }: { state: GameState }) {
 export function Kitchen({ state }: { state: GameState }) {
   const past = state.year === 1994
   const open = past || state.kitchenOpen
-  const wall = past ? '#8f8468' : '#585a56'
+  const wall = past ? '#a3977a' : '#6c6e6a'
+  const plaster: SurfaceKind = past ? 'plaster' : 'plasterOld'
   const dado = past ? '#6f8272' : '#49524e'
   const floor = useMemo(() => ({
     past: makeTileTexture('#9aa58c', '#c9c0a2', '#77715f', 5, 4.5),
@@ -159,13 +161,13 @@ export function Kitchen({ state }: { state: GameState }) {
   useEffect(() => () => { floor.past.dispose(); floor.present.dispose() }, [floor])
   const glow = past ? '#d9b26c' : '#8fa5b5'
   return <group>
-    <mesh position={[0, 0.02, ROOM_CENTER_Z]} receiveShadow><boxGeometry args={[5.12, 0.04, 4.6]} /><meshStandardMaterial map={past ? floor.past : floor.present} roughness={0.85} /></mesh>
-    <Box p={[0, 3.16, ROOM_CENTER_Z]} s={[5.3, 0.12, 4.7]} c={past ? '#a1967b' : '#5d5c57'} cast />
-    <Box p={[-2.56, 1.55, ROOM_CENTER_Z]} s={[0.12, 3.1, 4.7]} c={wall} cast receive />
-    <Box p={[2.56, 1.55, ROOM_CENTER_Z]} s={[0.12, 3.1, 4.7]} c={wall} cast receive />
-    <Box p={[0, 1.55, 13.06]} s={[5.24, 3.1, 0.12]} c={wall} cast receive />
-    <Box p={[-1.58, 1.55, Z0]} s={[1.96, 3.1, 0.12]} c={wall} cast receive />
-    <Box p={[1.58, 1.55, Z0]} s={[1.96, 3.1, 0.12]} c={wall} cast receive />
+    <mesh position={[0, 0.02, ROOM_CENTER_Z]} receiveShadow><boxGeometry args={[5.12, 0.04, 4.6]} /><meshStandardMaterial map={past ? floor.past : floor.present} roughness={past ? 0.5 : 0.68} /></mesh>
+    <Box p={[0, 3.16, ROOM_CENTER_Z]} s={[5.3, 0.12, 4.7]} c={past ? '#b0a488' : '#6d6c66'} cast surf={plaster} rep={[2.6, 2.3]} />
+    <Box p={[-2.56, 1.55, ROOM_CENTER_Z]} s={[0.12, 3.1, 4.7]} c={wall} cast receive surf={plaster} rep={[2.4, 1.6]} />
+    <Box p={[2.56, 1.55, ROOM_CENTER_Z]} s={[0.12, 3.1, 4.7]} c={wall} cast receive surf={plaster} rep={[2.4, 1.6]} />
+    <Box p={[0, 1.55, 13.06]} s={[5.24, 3.1, 0.12]} c={wall} cast receive surf={plaster} rep={[2.6, 1.6]} />
+    <Box p={[-1.58, 1.55, Z0]} s={[1.96, 3.1, 0.12]} c={wall} cast receive surf={plaster} rep={[1, 1.6]} />
+    <Box p={[1.58, 1.55, Z0]} s={[1.96, 3.1, 0.12]} c={wall} cast receive surf={plaster} rep={[1, 1.6]} />
     <Box p={[0, 2.73, Z0]} s={[1.2, 0.86, 0.12]} c={wall} cast />
     <Box p={[-0.6, 1.15, Z0]} s={[0.09, 2.3, 0.18]} c="#3b3127" rough={0.82} />
     <Box p={[0.6, 1.15, Z0]} s={[0.09, 2.3, 0.18]} c="#3b3127" rough={0.82} />
@@ -197,7 +199,7 @@ export function Kitchen({ state }: { state: GameState }) {
     </group>}
     <mesh position={[0, 2.98, ROOM_CENTER_Z]}><cylinderGeometry args={[0.02, 0.02, 0.24, 8]} /><meshStandardMaterial color="#403d37" /></mesh>
     <mesh position={[0, 2.82, ROOM_CENTER_Z]}><sphereGeometry args={[0.08, 14, 10]} /><meshStandardMaterial color="#d2b982" emissive="#d9a95a" emissiveIntensity={past ? 0.9 : 0} roughness={0.4} /></mesh>
-    <pointLight position={[0, 2.7, ROOM_CENTER_Z]} color="#e6b96f" intensity={past ? 24 : 0} distance={8} />
+    <pointLight position={[0, 2.7, ROOM_CENTER_Z]} color="#e6b96f" intensity={past ? 24 : 0} distance={8} castShadow={past && state.quality === 'high'} shadow-mapSize={[512, 512]} shadow-bias={-0.003} shadow-normalBias={0.04} />
     <pointLight position={[1.4, 1.9, 12.4]} color={past ? '#e0b871' : '#9db4c6'} intensity={past ? 6 : 5} distance={5.5} />
   </group>
 }

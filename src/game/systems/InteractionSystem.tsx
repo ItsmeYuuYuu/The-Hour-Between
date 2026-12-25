@@ -32,6 +32,8 @@ export function InteractionSystem({ onTargetChange, onInteract }: { onTargetChan
       hits.current.length = 0
       raycaster.current.intersectObjects(scene.children, true, hits.current)
       for (const hit of hits.current) {
+        // Chỉ mesh mới che được tia; hạt bụi và các đối tượng phụ trợ thì bỏ qua.
+        if (!(hit.object as THREE.Mesh).isMesh) continue
         const found = resolve(hit.object)
         if (!found.visible) continue
         if (found.target && hit.distance <= (interactionRange[found.target] ?? DEFAULT_RANGE)) next = found.target

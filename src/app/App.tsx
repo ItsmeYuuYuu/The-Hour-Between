@@ -173,6 +173,7 @@ export default function App() {
   const resume = useCallback(() => { audio.start(); lockPointer() }, [])
   const continueAfterEnd = useCallback(() => { setShowEnd(false); resume() }, [resume])
   const toggleMute = useCallback(() => dispatch({ type: 'patch', patch: { muted: !live.current.state.muted } }), [])
+  const toggleQuality = useCallback(() => dispatch({ type: 'patch', patch: { quality: live.current.state.quality === 'high' ? 'low' : 'high' } }), [])
   const reset = useCallback(() => {
     timers.current.forEach(window.clearTimeout); timers.current = []
     clearSave()
@@ -193,7 +194,7 @@ export default function App() {
   return <main className="game-shell">
     <GameCanvas state={state} onTargetChange={setTarget} onLockChange={handleLockChange} onZoneChange={setZone} onInteract={interact} onFinale={handleFinale} />
     <GameHud state={state} prompt={prompt} locked={locked || runtime.debug} started={hasStarted} resumed={resumed} message={message} zone={zone} reading={reading} journalOpen={journalOpen} showEnd={showEnd}
-      onResume={resume} onReset={reset} onToggleMute={toggleMute} onContinue={continueAfterEnd} />
+      onResume={resume} onReset={reset} onToggleMute={toggleMute} onToggleQuality={toggleQuality} onContinue={continueAfterEnd} />
     {state.shifts !== initialShifts && <div key={state.shifts} className="transition-wash is-visible" />}
   </main>
 }

@@ -27,9 +27,19 @@ Lệnh này tạo `Gio-Trung.html` ở thư mục gốc. Nhấp đúp file để
 - `Tab`: mở, đóng nhật ký (cuộn chuột để xem thêm)
 - `F`: bật, tắt đèn pin (sau khi nhặt được)
 - `M`: bật, tắt tiếng
-- `Esc`: thả chuột, mở menu tạm dừng (âm thanh, chơi lại từ đầu)
+- `Esc`: thả chuột, mở menu tạm dừng (âm thanh, mức đồ họa, chơi lại từ đầu)
 
 Tiến trình tự lưu vào `localStorage` của trình duyệt.
+
+## Đồ họa
+
+Mọi thứ vẫn dựng bằng code, không dùng asset ngoài:
+
+- Vật liệu có vân vẽ bằng canvas: tường vữa (bản 2026 có vệt ẩm, mốc, vết nứt), gỗ, gạch bông có bump và độ bóng men.
+- Bóng đổ từ bóng đèn trần, phản chiếu môi trường mức thấp, bụi lơ lửng.
+- Hậu kỳ: ambient occlusion (N8AO), bloom, hạt phim, vignette, SMAA.
+
+Máy yếu có thể chuyển **Đồ họa: thấp** trong menu tạm dừng để tắt hậu kỳ, bụi và bóng đổ từ đèn trần.
 
 ## Luồng chơi (có spoiler)
 
@@ -46,7 +56,7 @@ Có 13 manh mối để ghi vào nhật ký; không bắt buộc tìm đủ mớ
 - `src/app`: state cấp ứng dụng, xử lý tương tác và sự kiện
 - `src/game/data`: dữ liệu tách khỏi render — lớp thời gian, nội dung manh mối (`story.ts`), prompt tương tác, mục tiêu
 - `src/game/state`: reducer trạng thái game, lưu và nạp
-- `src/game/scene`: phòng khách và hành lang (`HouseRoom.tsx`), khu bếp (`Kitchen.tsx`), phần dùng chung (`parts.tsx`)
+- `src/game/scene`: phòng khách và hành lang (`HouseRoom.tsx`), khu bếp (`Kitchen.tsx`), phần dùng chung (`parts.tsx`), vật liệu (`materials.tsx`), bụi và phản chiếu (`Atmosphere.tsx`), hậu kỳ (`Effects.tsx`)
 - `src/game/systems`: di chuyển, va chạm (`collision.ts`), raycast tương tác, âm thanh (`audio.ts`), đèn pin, đạo diễn âm thanh và sự kiện kết chương (`Directors.tsx`)
 - `src/game/ui`: HUD, trang đọc, nhật ký, menu tạm dừng, màn kết chương
 - `scripts/build-single.mjs`: đóng gói bản một file
@@ -72,7 +82,8 @@ Các chi tiết dưới đây nằm trong khung của `PLAN.md` (mục 3.3–3.5
 
 ## Việc còn thiếu
 
-- Toàn bộ hình khối vẫn là mesh procedural; chưa import GLB.
+- Toàn bộ hình khối vẫn là mesh procedural; chưa import GLB. Muốn đồ họa tả thực hơn nữa thì cần model và texture thật đã kiểm license.
+- Chưa đo hiệu năng trên GPU thật ở mức đồ họa cao.
 - Âm thanh là tiếng tổng hợp bằng WebAudio (`audio.ts`), dùng tạm cho tới khi có gói âm thanh đã kiểm license.
 - Chưa có cầu thang, tầng trên và các lớp thời gian 2007, 2015, 2023.
 - Chưa có remap phím, cúi người (`Ctrl`) và hệ thống ký ức đánh đổi.

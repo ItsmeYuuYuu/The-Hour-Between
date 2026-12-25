@@ -18,13 +18,14 @@ export type GameState = {
   finale: 'none' | 'armed' | 'hall' | 'calling' | 'done'
   clues: ClueId[]
   muted: boolean
+  quality: 'high' | 'low'
 }
 
 export const initialState: GameState = {
   year: 2026, shifts: 0, panelChoice: 0, sawFuseboxClue: false, hallLit: false,
   knowsKey: false, hasKey: false, doorTried: false, kitchenOpen: false,
   hasFlashlight: false, flashlightOn: false, radioOn: true, hasCassette: false,
-  finale: 'none', clues: [], muted: false,
+  finale: 'none', clues: [], muted: false, quality: 'high',
 }
 
 export type Action =
@@ -43,7 +44,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'patch': return withFinale({ ...state, ...action.patch })
     case 'toggleYear': return { ...state, year: state.year === 2026 ? 1994 : 2026, shifts: state.shifts + 1 }
     case 'addClue': return state.clues.includes(action.id) ? state : withFinale({ ...state, clues: [...state.clues, action.id] })
-    case 'reset': return { ...initialState, muted: state.muted }
+    case 'reset': return { ...initialState, muted: state.muted, quality: state.quality }
   }
 }
 
